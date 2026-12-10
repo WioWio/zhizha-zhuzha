@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#070b18">
+  <meta property="og:title" content="жижа-жужа">
+  <meta property="og:description" content="Маленькая игра-открытка">
+  <title>жижа-жужа</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌹%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+  <main class="app">
+    <header>
+      <div>
+        <p class="eyebrow">игра-открытка</p>
+        <h1>жижа-жужа</h1>
+      </div>
+      <div class="header-actions">
+        <button id="mute" class="icon-btn" type="button" aria-label="Выключить звук">🔊</button>
+        <p id="level-label" class="level-label">1 / 9</p>
+      </div>
+    </header>
+
+    <section class="mosaic-wrap" aria-label="Открытка">
+      <div id="mosaic" class="mosaic"></div>
+      <p id="mosaic-caption" class="caption"></p>
+    </section>
+
+    <div id="play-area">
+      <div id="board" class="board"></div>
+      <div class="toolbar">
+        <button id="undo" class="btn ghost" type="button">Отменить</button>
+        <div class="moves-block">
+          <span id="moves" class="moves">0 ходов</span>
+          <button id="reset" class="text-btn" type="button">сбросить прогресс</button>
+        </div>
+        <button id="restart" class="btn ghost" type="button">Заново</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="start" class="overlay">
+    <div class="card">
+      <p class="eyebrow">девять уровней</p>
+      <h2>Собери жидкости</h2>
+      <p class="lead">За каждый уровень открывается кусочек открытки и пара тёплых слов.</p>
+      <button id="play" class="btn" type="button">Играть</button>
+    </div>
+  </div>
+
+  <div id="modal" class="overlay hidden">
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="modal-text">
+      <p id="modal-kicker" class="eyebrow">кусочек 1 из 9</p>
+      <div id="modal-piece" class="piece"></div>
+      <p id="modal-text" class="wish"></p>
+      <button id="modal-next" class="btn" type="button">Дальше</button>
+    </div>
+  </div>
+
+  <div id="finale" class="overlay hidden">
+    <div class="card finale-card">
+      <p class="eyebrow">целиком</p>
+      <img id="finale-photo" src="images/image.png" alt="Открытка: девушка переливает фиолетовую жидкость в колбы">
+      <p id="finale-text" class="wish"></p>
+      <ol id="all-notes" class="all-notes"></ol>
+      <button id="again" class="btn" type="button">Сыграть ещё раз</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
