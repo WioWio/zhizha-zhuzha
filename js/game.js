@@ -40,6 +40,7 @@
     picking: false,
     level: 0,
     tubes: [],
+    puzzle: null,
     selected: null,
     undo: [],
     moves: 0,
@@ -259,9 +260,14 @@
     paintAll();
   }
 
+  function emptyTubes(count) {
+    return Array.from({ length: count }, () => []);
+  }
+
   function loadLevel(index) {
     state.level = index;
-    state.tubes = ZH.levels[index].map((tube) => tube.slice());
+    state.puzzle = null;
+    state.tubes = emptyTubes(Math.max(...ZH.levels.map((level) => level.length)));
     state.selected = null;
     state.undo = [];
     state.moves = 0;
@@ -273,6 +279,34 @@
     updateHud();
     renderMosaic();
     renderBoard(true);
+  }
+
+  function showPuzzle(index) {
+    const puzzle = ZH.levels[index].map((tube) => tube.slice());
+    state.puzzle = puzzle;
+    state.target = index;
+    state.picking = false;
+    state.selected = null;
+    state.undo = [];
+    state.moves = 0;
+    state.busy = true;
+    state.tubes = emptyTubes(puzzle.length);
+    board.classList.add("instant");
+    renderBoard(true);
+    window.ZHAudio.tap();
+    renderMosaic();
+    updateHud();
+    const fill = () => {
+      state.tubes = puzzle.map((tube) => tube.slice());
+      board.classList.remove("instant");
+      paintAll();
+      window.setTimeout(() => {
+        state.busy = false;
+        updateHud();
+      }, reduceMotion ? 0 : 480);
+    };
+    if (reduceMotion) fill();
+    else requestAnimationFrame(() => requestAnimationFrame(fill));
   }
 
   function burst(button) {
@@ -428,8 +462,8 @@
   }
 
   function restart() {
-    if (state.busy || state.picking) return;
-    state.tubes = ZH.levels[state.level].map((tube) => tube.slice());
+    if (state.busy || state.picking || !state.puzzle) return;
+    state.tubes = state.puzzle.map((tube) => tube.slice());
     state.undo = [];
     state.moves = 0;
     state.selected = null;
@@ -460,11 +494,7 @@
       return;
     }
     if (!state.picking) return;
-    state.target = index;
-    state.picking = false;
-    window.ZHAudio.tap();
-    renderMosaic();
-    updateHud();
+    showPuzzle(index);
   }
 
   function winLevel() {
