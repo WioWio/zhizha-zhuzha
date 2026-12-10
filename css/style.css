@@ -148,7 +148,7 @@ h2 { font-size: 28px; }
 }
 
 .cell.open, .piece {
-  background-image: var(--photo);
+  background-image: var(--photo-soft);
   background-size: 300% 300%;
   background-repeat: no-repeat;
   cursor: pointer;

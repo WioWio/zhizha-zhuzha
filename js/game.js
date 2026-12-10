@@ -525,6 +525,22 @@
     image.onload = () => {
       const ratio = `${image.naturalWidth} / ${image.naturalHeight}`;
       document.documentElement.style.setProperty("--photo-ratio", ratio);
+      const cols = 102;
+      const rows = Math.max(1, Math.round(cols * image.naturalHeight / image.naturalWidth));
+      const small = document.createElement("canvas");
+      small.width = cols;
+      small.height = rows;
+      const smallCtx = small.getContext("2d", { alpha: false });
+      smallCtx.imageSmoothingEnabled = true;
+      smallCtx.imageSmoothingQuality = "high";
+      smallCtx.drawImage(image, 0, 0, cols, rows);
+      const big = document.createElement("canvas");
+      big.width = image.naturalWidth;
+      big.height = image.naturalHeight;
+      const bigCtx = big.getContext("2d", { alpha: false });
+      bigCtx.imageSmoothingEnabled = false;
+      bigCtx.drawImage(small, 0, 0, big.width, big.height);
+      document.documentElement.style.setProperty("--photo-soft", `url("${big.toDataURL("image/jpeg", 0.82)}")`);
     };
     image.src = ZH.photo;
     finalePhoto.src = ZH.photo;
