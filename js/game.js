@@ -377,7 +377,13 @@
   }
 
   function onBottle(index) {
-    if (state.busy || state.picking || openedCount() >= 9) return;
+    if (state.busy || openedCount() >= 9) return;
+    if (state.picking) {
+      window.ZHAudio.nope();
+      toast("Сначала выбери кусочек");
+      shake(index);
+      return;
+    }
     if (state.selected == null) {
       if (!state.tubes[index].length) {
         window.ZHAudio.nope();

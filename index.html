@@ -8,13 +8,52 @@
   <meta property="og:title" content="жижа-жужа">
   <meta property="og:description" content="Маленькая игра-открытка">
   <title>жижа-жужа</title>
+  <style>
+    html { background: #fff; height: 100%; overflow: hidden; }
+    body { visibility: hidden; background: #fff; margin: 0; height: 100%; overflow: hidden; }
+    #boot-fail { display: none; }
+    html.boot-fail,
+    html.boot-fail body { visibility: visible; background: #fff; height: auto; overflow: auto; }
+    html.boot-fail body > :not(#boot-fail) { display: none !important; }
+    html.boot-fail #boot-fail {
+      display: flex;
+      visibility: visible;
+      box-sizing: border-box;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 32px 24px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      line-height: 1.35;
+      color: #1c1c1c;
+    }
+    html.boot-fail #boot-fail button {
+      font: inherit;
+      font-size: 18px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      background: #1c1c1c;
+      color: #fff;
+    }
+  </style>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌹%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link id="game-css" rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div id="boot-fail">
+    <p>Не удалось загрузить игру.<br>Обновите страницу.</p>
+    <button type="button" onclick="location.reload()">Обновить</button>
+  </div>
   <div class="sky" aria-hidden="true"></div>
   <main class="app">
     <header>
@@ -67,7 +106,7 @@
   <div id="finale" class="overlay hidden">
     <div class="card finale-card">
       <button id="finale-open" class="finale-open" type="button" aria-label="Открыть фото по кусочкам">
-        <img id="finale-photo" src="images/image.png" alt="">
+        <img id="finale-photo" alt="">
       </button>
       <p id="finale-text" class="wish"></p>
     </div>
@@ -91,6 +130,34 @@
 
   <div id="toast" class="toast" role="status"></div>
 
+  <script>
+    (function () {
+      var link = document.getElementById("game-css");
+      var timer = 0;
+      function ready() {
+        try {
+          return !!(link && link.sheet && link.sheet.cssRules && link.sheet.cssRules.length);
+        } catch (error) {
+          return false;
+        }
+      }
+      function showFail() {
+        if (ready()) return;
+        document.documentElement.classList.add("boot-fail");
+      }
+      function clearFail() {
+        if (!ready()) return;
+        document.documentElement.classList.remove("boot-fail");
+        window.clearTimeout(timer);
+      }
+      if (link) {
+        link.addEventListener("load", clearFail);
+        link.addEventListener("error", showFail);
+      }
+      timer = window.setTimeout(showFail, 8000);
+      clearFail();
+    })();
+  </script>
   <script src="js/levels.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/game.js"></script>

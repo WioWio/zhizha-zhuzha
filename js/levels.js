@@ -35,11 +35,11 @@ window.ZHIZHA = {
       [],
     ],
     [
-      ["red", "red", "lavender", "yellow"],
-      ["red", "yellow", "purple", "yellow"],
-      ["lavender", "red", "purple", "yellow"],
-      ["lavender", "purple", "lavender", "purple"],
-      [],
+      ["purple", "red", "purple"],
+      ["yellow", "lavender", "red", "yellow"],
+      ["lavender", "yellow", "red", "purple"],
+      ["lavender", "lavender", "red"],
+      ["yellow", "purple"],
       [],
     ],
     [
@@ -80,8 +80,8 @@ window.ZHIZHA = {
       [],
     ],
     [
-      ["red", "red", "red", "lavender"],
-      ["lavender", "lavender", "brown"],
+      ["red", "red", "lavender", "red"],
+      ["lavender", "brown", "lavender"],
       ["lavender", "blue"],
       ["green", "green", "yellow", "brown"],
       ["blue", "brown", "yellow"],
