@@ -66,12 +66,16 @@
 
   <div id="finale" class="overlay hidden">
     <div class="card finale-card">
-      <p class="eyebrow">целиком</p>
-      <img id="finale-photo" src="images/image.png" alt="Открытка: девушка переливает фиолетовую жидкость в колбы">
+      <button id="finale-open" class="finale-open" type="button" aria-label="Открыть фото по кусочкам">
+        <img id="finale-photo" src="images/image.png" alt="">
+      </button>
       <p id="finale-text" class="wish"></p>
-      <ol id="all-notes" class="all-notes"></ol>
-      <button id="again" class="btn" type="button">Сыграть ещё раз</button>
     </div>
+  </div>
+
+  <div id="photo-grid" class="overlay photo-grid hidden">
+    <button id="photo-close" class="photo-close" type="button" aria-label="Вернуться к открытке">×</button>
+    <div id="photo-parts" class="photo-parts"></div>
   </div>
 
   <div id="toast" class="toast" role="status"></div>

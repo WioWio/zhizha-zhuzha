@@ -23,8 +23,10 @@
   const finale = document.getElementById("finale");
   const finaleText = document.getElementById("finale-text");
   const finalePhoto = document.getElementById("finale-photo");
-  const allNotes = document.getElementById("all-notes");
-  const againBtn = document.getElementById("again");
+  const finaleOpen = document.getElementById("finale-open");
+  const photoGrid = document.getElementById("photo-grid");
+  const photoClose = document.getElementById("photo-close");
+  const photoParts = document.getElementById("photo-parts");
   const playArea = document.getElementById("play-area");
   const toastEl = document.getElementById("toast");
 
@@ -425,13 +427,13 @@
     renderBoard(true);
   }
 
-  function openModal(index, isNew) {
+  function openModal(index, isNew, sharp) {
     state.noteIndex = index;
     state.noteIsNew = isNew;
-    const noteAt = state.opened.indexOf(index);
     modalKicker.textContent = `кусочек ${index + 1} из 9`;
+    modalPiece.classList.toggle("sharp", Boolean(sharp));
     modalPiece.style.backgroundPosition = piecePosition(index);
-    modalText.textContent = ZH.notes[noteAt] || "";
+    modalText.textContent = ZH.notes[index] || "";
     modalNext.textContent = !isNew ? "Закрыть" : openedCount() >= 9 ? "Смотреть целиком" : "Дальше";
     modal.classList.remove("hidden");
     modalNext.focus();
@@ -473,37 +475,100 @@
 
   function showFinale() {
     closeModal();
+    photoGrid.classList.add("hidden");
     finaleText.textContent = ZH.finale;
     finalePhoto.src = ZH.photo;
-    allNotes.replaceChildren();
-    ZH.notes.forEach((text) => {
-      const item = document.createElement("li");
-      item.textContent = text;
-      allNotes.appendChild(item);
-    });
     finale.classList.remove("hidden");
     playArea.hidden = true;
     renderMosaic();
     updateHud();
-    window.ZHAudio.finale();
     launchConfetti();
   }
 
-  function launchConfetti() {
-    if (reduceMotion) return;
-    const layer = document.createElement("div");
-    layer.className = "confetti";
-    const colors = ["#ef2b3a", "#ff6fae", "#ffd84a", "#67c23a", "#fff6ea"];
-    for (let i = 0; i < 26; i += 1) {
+  let fireworksTimer = 0;
+  let fireworksDeadline = 0;
+  let fireworksLayer = null;
+
+  function stopFireworks() {
+    window.clearInterval(fireworksTimer);
+    window.clearTimeout(fireworksDeadline);
+    fireworksTimer = 0;
+    fireworksDeadline = 0;
+    document.removeEventListener("pointerdown", stopFireworks, true);
+    window.ZHAudio.stopFireworks();
+    if (!fireworksLayer) return;
+    const layer = fireworksLayer;
+    fireworksLayer = null;
+    window.setTimeout(() => layer.remove(), 1300);
+  }
+
+  function addSalvo(layer) {
+    const colors = ["#ef2b3a", "#ff6fae", "#ffd84a", "#67c23a", "#fff6ea", "#7eb6ff", "#ff8a1e"];
+    for (let wave = 0; wave < 3; wave += 1) {
+      const x = 8 + Math.random() * 84;
+      const y = 6 + Math.random() * 52;
+      const delay = wave * 0.1;
+      for (let i = 0; i < 18; i += 1) {
+        const bit = document.createElement("i");
+        bit.className = "fw";
+        const angle = (Math.PI * 2 * i) / 18;
+        const dist = 80 + Math.random() * 110;
+        bit.style.left = `${x}%`;
+        bit.style.top = `${y}%`;
+        bit.style.background = colors[(i + wave) % colors.length];
+        bit.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+        bit.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+        bit.style.animationDelay = `${delay}s`;
+        bit.style.animationDuration = `${1.15 + Math.random() * 0.4}s`;
+        layer.appendChild(bit);
+      }
+    }
+    for (let i = 0; i < 16; i += 1) {
       const bit = document.createElement("i");
       bit.style.left = `${Math.random() * 100}%`;
       bit.style.background = colors[i % colors.length];
-      bit.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
-      bit.style.animationDelay = `${Math.random() * 0.35}s`;
+      bit.style.animationDuration = `${2.2 + Math.random() * 1.2}s`;
+      bit.style.animationDelay = `${Math.random() * 0.25}s`;
       layer.appendChild(bit);
     }
+  }
+
+  function launchConfetti() {
+    stopFireworks();
+    if (reduceMotion) {
+      window.ZHAudio.fireworks();
+      return;
+    }
+    const layer = document.createElement("div");
+    layer.className = "confetti";
+    fireworksLayer = layer;
     document.body.appendChild(layer);
-    window.setTimeout(() => layer.remove(), 3800);
+    const shoot = () => {
+      if (!fireworksLayer) return;
+      addSalvo(fireworksLayer);
+      window.ZHAudio.fireworks();
+    };
+    shoot();
+    fireworksTimer = window.setInterval(shoot, 1600);
+    fireworksDeadline = window.setTimeout(stopFireworks, 10000);
+    document.addEventListener("pointerdown", stopFireworks, true);
+  }
+
+  function openPhotoGrid() {
+    stopFireworks();
+    if (photoParts.childElementCount !== 9) {
+      for (let index = 0; index < 9; index += 1) {
+        const part = document.createElement("button");
+        part.type = "button";
+        part.className = "photo-part";
+        part.style.backgroundPosition = piecePosition(index);
+        part.setAttribute("aria-label", `Кусочек ${index + 1}, прочитать пожелание`);
+        part.addEventListener("click", () => openModal(index, false, true));
+        photoParts.appendChild(part);
+      }
+    }
+    photoGrid.classList.remove("hidden");
+    photoClose.focus();
   }
 
   function resetProgress() {
@@ -513,7 +578,9 @@
     state.picking = false;
     state.busy = false;
     save();
+    stopFireworks();
     closeModal();
+    photoGrid.classList.add("hidden");
     finale.classList.add("hidden");
     playBtn.textContent = "Играть";
     start.classList.remove("hidden");
@@ -564,7 +631,11 @@
   });
 
   resetBtn.addEventListener("click", resetProgress);
-  againBtn.addEventListener("click", resetProgress);
+
+  finaleOpen.addEventListener("click", openPhotoGrid);
+  photoClose.addEventListener("click", () => {
+    photoGrid.classList.add("hidden");
+  });
 
   playBtn.addEventListener("click", () => {
     window.ZHAudio.unlock();
@@ -588,11 +659,14 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !modal.classList.contains("hidden") && !state.noteIsNew) {
+    if (event.key !== "Escape") return;
+    if (!modal.classList.contains("hidden") && !state.noteIsNew) {
       closeModal();
       state.busy = false;
       updateHud();
+      return;
     }
+    if (!photoGrid.classList.contains("hidden")) photoGrid.classList.add("hidden");
   });
 
   load();
