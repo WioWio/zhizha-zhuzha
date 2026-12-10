@@ -71,11 +71,22 @@
       </button>
       <p id="finale-text" class="wish"></p>
     </div>
+    <button id="finale-restart" class="btn ghost finale-restart" type="button">начать сначала</button>
   </div>
 
   <div id="photo-grid" class="overlay photo-grid hidden">
     <button id="photo-close" class="photo-close" type="button" aria-label="Вернуться к открытке">×</button>
     <div id="photo-parts" class="photo-parts"></div>
+  </div>
+
+  <div id="confirm" class="overlay confirm hidden">
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+      <p id="confirm-text" class="lead">Точно начать всю игру сначала?</p>
+      <div class="confirm-actions">
+        <button id="confirm-no" class="btn ghost" type="button">Нет</button>
+        <button id="confirm-yes" class="btn" type="button">Да</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status"></div>

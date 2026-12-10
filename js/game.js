@@ -24,11 +24,15 @@
   const finaleText = document.getElementById("finale-text");
   const finalePhoto = document.getElementById("finale-photo");
   const finaleOpen = document.getElementById("finale-open");
+  const finaleRestart = document.getElementById("finale-restart");
   const photoGrid = document.getElementById("photo-grid");
   const photoClose = document.getElementById("photo-close");
   const photoParts = document.getElementById("photo-parts");
   const playArea = document.getElementById("play-area");
   const toastEl = document.getElementById("toast");
+  const confirmBox = document.getElementById("confirm");
+  const confirmYes = document.getElementById("confirm-yes");
+  const confirmNo = document.getElementById("confirm-no");
 
   const state = {
     opened: [],
@@ -572,7 +576,16 @@
   }
 
   function resetProgress() {
-    if (!window.confirm("Сбросить прогресс и закрыть открытые кусочки?")) return;
+    confirmBox.classList.remove("hidden");
+    confirmNo.focus();
+  }
+
+  function closeConfirm() {
+    confirmBox.classList.add("hidden");
+  }
+
+  function applyReset() {
+    closeConfirm();
     state.opened = [];
     state.target = null;
     state.picking = false;
@@ -592,6 +605,8 @@
     image.onload = () => {
       const ratio = `${image.naturalWidth} / ${image.naturalHeight}`;
       document.documentElement.style.setProperty("--photo-ratio", ratio);
+      document.documentElement.style.setProperty("--photo-w", String(image.naturalWidth));
+      document.documentElement.style.setProperty("--photo-h", String(image.naturalHeight));
       const cols = 102;
       const rows = Math.max(1, Math.round(cols * image.naturalHeight / image.naturalWidth));
       const small = document.createElement("canvas");
@@ -631,8 +646,14 @@
   });
 
   resetBtn.addEventListener("click", resetProgress);
+  confirmYes.addEventListener("click", applyReset);
+  confirmNo.addEventListener("click", closeConfirm);
+  confirmBox.addEventListener("click", (event) => {
+    if (event.target === confirmBox) closeConfirm();
+  });
 
   finaleOpen.addEventListener("click", openPhotoGrid);
+  finaleRestart.addEventListener("click", resetProgress);
   photoClose.addEventListener("click", () => {
     photoGrid.classList.add("hidden");
   });
@@ -660,6 +681,10 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    if (!confirmBox.classList.contains("hidden")) {
+      closeConfirm();
+      return;
+    }
     if (!modal.classList.contains("hidden") && !state.noteIsNew) {
       closeModal();
       state.busy = false;
