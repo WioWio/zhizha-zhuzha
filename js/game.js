@@ -531,13 +531,23 @@
 
   let fireworksTimer = 0;
   let fireworksDeadline = 0;
+  let fireworksReveal = 0;
   let fireworksLayer = null;
+
+  function revealPiecesAfterSalute() {
+    if (finale.classList.contains("hidden")) return;
+    if (!confirmBox.classList.contains("hidden")) return;
+    if (!photoGrid.classList.contains("hidden")) return;
+    openPhotoGrid();
+  }
 
   function stopFireworks() {
     window.clearInterval(fireworksTimer);
     window.clearTimeout(fireworksDeadline);
+    window.clearTimeout(fireworksReveal);
     fireworksTimer = 0;
     fireworksDeadline = 0;
+    fireworksReveal = 0;
     document.removeEventListener("pointerdown", stopFireworks, true);
     window.ZHAudio.stopFireworks();
     if (!fireworksLayer) return;
@@ -590,6 +600,7 @@
     stopFireworks();
     if (reduceMotion) {
       window.ZHAudio.fireworks();
+      fireworksReveal = window.setTimeout(revealPiecesAfterSalute, 900);
       return;
     }
     const layer = document.createElement("div");
@@ -603,7 +614,10 @@
     };
     shoot();
     fireworksTimer = window.setInterval(shoot, 1600);
-    fireworksDeadline = window.setTimeout(stopFireworks, 10000);
+    fireworksDeadline = window.setTimeout(() => {
+      stopFireworks();
+      fireworksReveal = window.setTimeout(revealPiecesAfterSalute, 700);
+    }, 10000);
     document.addEventListener("pointerdown", stopFireworks, true);
   }
 
