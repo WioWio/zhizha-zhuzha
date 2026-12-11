@@ -745,7 +745,8 @@
   const gateMsg = document.getElementById("gate-msg");
 
   function boot() {
-    document.documentElement.style.setProperty("--photo", "url(\"images/image.png\")");
+    const photoUrl = new URL(ZH.photo, window.location.href).href;
+    document.documentElement.style.setProperty("--photo", `url("${photoUrl}")`);
     load();
     renderMute();
     fitPhoto();
