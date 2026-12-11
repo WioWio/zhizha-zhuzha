@@ -54,6 +54,15 @@
     <p>Не удалось загрузить игру.<br>Обновите страницу.</p>
     <button type="button" onclick="location.reload()">Обновить</button>
   </div>
+  <div id="gate" class="gate">
+    <form id="gate-form" class="card gate-card">
+      <p class="eyebrow">жижа-жужа</p>
+      <h2>Введите пароль</h2>
+      <input id="gate-input" class="gate-input" type="password" name="password" autocomplete="current-password" enterkeyhint="go" required>
+      <p id="gate-msg" class="gate-msg" role="status"></p>
+      <button class="btn" type="submit">Открыть</button>
+    </form>
+  </div>
   <div class="sky" aria-hidden="true"></div>
   <main class="app">
     <header>

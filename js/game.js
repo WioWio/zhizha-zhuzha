@@ -737,16 +737,52 @@
     if (!photoGrid.classList.contains("hidden")) photoGrid.classList.add("hidden");
   });
 
-  load();
-  renderMute();
-  fitPhoto();
-  if (openedCount() >= 9) {
-    playArea.hidden = true;
-    levelLabel.textContent = "9 / 9";
-    playBtn.textContent = "Открыть открытку";
-    renderMosaic();
+  const GATE_KEY = "zhizha-zhuzha-gate-2";
+  const PASS_HASH = "196adfbb4ae40a99cb825fbf251f692962a52be9080c9095e08b046cc444ede0";
+  const gate = document.getElementById("gate");
+  const gateForm = document.getElementById("gate-form");
+  const gateInput = document.getElementById("gate-input");
+  const gateMsg = document.getElementById("gate-msg");
+
+  function boot() {
+    document.documentElement.style.setProperty("--photo", "url(\"images/image.png\")");
+    load();
+    renderMute();
+    fitPhoto();
+    if (openedCount() >= 9) {
+      playArea.hidden = true;
+      levelLabel.textContent = "9 / 9";
+      playBtn.textContent = "Открыть открытку";
+      renderMosaic();
+    } else {
+      if (openedCount() > 0) playBtn.textContent = "Продолжить";
+      loadLevel(openedCount());
+    }
+  }
+
+  async function passwordHash(value) {
+    const bytes = new TextEncoder().encode(value.trim().toLowerCase());
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  gateForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const digest = await passwordHash(gateInput.value);
+    if (digest !== PASS_HASH) {
+      gateMsg.textContent = "Неверный пароль";
+      gateInput.focus();
+      return;
+    }
+    localStorage.setItem(GATE_KEY, "1");
+    gate.classList.add("hidden");
+    boot();
+  });
+
+  if (localStorage.getItem(GATE_KEY) === "1") {
+    gate.classList.add("hidden");
+    boot();
   } else {
-    if (openedCount() > 0) playBtn.textContent = "Продолжить";
-    loadLevel(openedCount());
+    gateInput.focus();
   }
 })();
