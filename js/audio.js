@@ -17,6 +17,7 @@ window.ZHAudio = (function () {
       pourReady = true;
       const warm = new Audio("sounds/pour.mp3");
       warm.preload = "auto";
+      loadPage();
     }
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
@@ -62,6 +63,24 @@ window.ZHAudio = (function () {
   let pourTimer = 0;
   let fwBus = null;
   let fwChord = 0;
+  let pageBuffer = null;
+  let pageLoading = null;
+
+  function loadPage() {
+    if (pageBuffer) return Promise.resolve(pageBuffer);
+    if (pageLoading) return pageLoading;
+    const audio = ctx;
+    if (!audio) return Promise.resolve(null);
+    pageLoading = fetch("sounds/page.mp3")
+      .then((response) => response.arrayBuffer())
+      .then((bytes) => audio.decodeAudioData(bytes))
+      .then((decoded) => {
+        pageBuffer = decoded;
+        return decoded;
+      })
+      .catch(() => null);
+    return pageLoading;
+  }
 
   function pour(units, durationMs) {
     if (muted) return;
@@ -213,6 +232,26 @@ window.ZHAudio = (function () {
       const audio = ensure();
       if (!audio) return;
       beep(audio.currentTime, 690, 0.06, "sine", 0.07);
+    },
+    pop() {
+      if (muted) return;
+      const audio = ensure();
+      if (!audio) return;
+      const play = (buffer) => {
+        if (!buffer || muted) return;
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = 0.92;
+        const filter = audio.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 2400;
+        const gain = audio.createGain();
+        gain.gain.value = 0.34;
+        source.connect(filter).connect(gain).connect(master);
+        source.start();
+      };
+      if (pageBuffer) play(pageBuffer);
+      else loadPage().then(play);
     },
     nope() {
       if (muted) return;

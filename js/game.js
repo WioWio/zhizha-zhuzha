@@ -293,7 +293,7 @@
     state.tubes = emptyTubes(puzzle.length);
     board.classList.add("instant");
     renderBoard(true);
-    window.ZHAudio.tap();
+    window.ZHAudio.pop();
     renderMosaic();
     updateHud();
     const fill = () => {
@@ -603,7 +603,10 @@
         part.className = "photo-part";
         part.style.backgroundPosition = piecePosition(index);
         part.setAttribute("aria-label", `Кусочек ${index + 1}, прочитать пожелание`);
-        part.addEventListener("click", () => openModal(index, false, true));
+        part.addEventListener("click", () => {
+          window.ZHAudio.pop();
+          openModal(index, false, true);
+        });
         photoParts.appendChild(part);
       }
     }
