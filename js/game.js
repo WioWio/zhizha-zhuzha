@@ -546,17 +546,28 @@
     window.setTimeout(() => layer.remove(), 1300);
   }
 
+  function addBit(layer, className) {
+    const bit = document.createElement("i");
+    if (className) bit.className = className;
+    bit.addEventListener("animationend", () => bit.remove(), { once: true });
+    layer.appendChild(bit);
+    return bit;
+  }
+
   function addSalvo(layer) {
     const colors = ["#ef2b3a", "#ff6fae", "#ffd84a", "#67c23a", "#fff6ea", "#7eb6ff", "#ff8a1e"];
-    for (let wave = 0; wave < 3; wave += 1) {
+    const light = window.matchMedia("(max-width: 720px), (pointer: coarse)").matches;
+    const waves = light ? 2 : 3;
+    const sparks = light ? 8 : 18;
+    const falls = light ? 6 : 16;
+    for (let wave = 0; wave < waves; wave += 1) {
       const x = 8 + Math.random() * 84;
       const y = 6 + Math.random() * 52;
       const delay = wave * 0.1;
-      for (let i = 0; i < 18; i += 1) {
-        const bit = document.createElement("i");
-        bit.className = "fw";
-        const angle = (Math.PI * 2 * i) / 18;
-        const dist = 80 + Math.random() * 110;
+      for (let i = 0; i < sparks; i += 1) {
+        const bit = addBit(layer, "fw");
+        const angle = (Math.PI * 2 * i) / sparks;
+        const dist = 70 + Math.random() * 90;
         bit.style.left = `${x}%`;
         bit.style.top = `${y}%`;
         bit.style.background = colors[(i + wave) % colors.length];
@@ -564,16 +575,14 @@
         bit.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
         bit.style.animationDelay = `${delay}s`;
         bit.style.animationDuration = `${1.15 + Math.random() * 0.4}s`;
-        layer.appendChild(bit);
       }
     }
-    for (let i = 0; i < 16; i += 1) {
-      const bit = document.createElement("i");
+    for (let i = 0; i < falls; i += 1) {
+      const bit = addBit(layer);
       bit.style.left = `${Math.random() * 100}%`;
       bit.style.background = colors[i % colors.length];
       bit.style.animationDuration = `${2.2 + Math.random() * 1.2}s`;
       bit.style.animationDelay = `${Math.random() * 0.25}s`;
-      layer.appendChild(bit);
     }
   }
 

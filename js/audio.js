@@ -2,7 +2,7 @@ window.ZHAudio = (function () {
   let ctx = null;
   let master = null;
   let muted = false;
-  let pourReady = false;
+  let warmed = false;
 
   function ensure() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -13,14 +13,25 @@ window.ZHAudio = (function () {
       master.gain.value = 0.85;
       master.connect(ctx.destination);
     }
-    if (!pourReady) {
-      pourReady = true;
-      const warm = new Audio("sounds/pour.mp3");
-      warm.preload = "auto";
-      loadPage();
+    if (!warmed) {
+      warmed = true;
+      const ready = ctx.state === "suspended" ? ctx.resume() : Promise.resolve();
+      ready.then(() => {
+        loadPage();
+        loadPour();
+      });
+    } else if (ctx.state === "suspended") {
+      ctx.resume();
     }
-    if (ctx.state === "suspended") ctx.resume();
     return ctx;
+  }
+
+  function dropNodes(source, nodes) {
+    source.onended = () => {
+      nodes.forEach((node) => {
+        try { node.disconnect(); } catch (error) { /* already gone */ }
+      });
+    };
   }
 
   function beep(time, freq, dur, type, peak, slideTo, attack) {
@@ -35,6 +46,7 @@ window.ZHAudio = (function () {
     osc.connect(gain).connect(master);
     osc.start(time);
     osc.stop(time + dur + 0.02);
+    dropNodes(osc, [osc, gain]);
   }
 
   function bell(time, freq, peak, dur) {
@@ -57,59 +69,98 @@ window.ZHAudio = (function () {
     overtone.start(time);
     fundamental.stop(time + dur + 0.02);
     overtone.stop(time + dur + 0.02);
+    dropNodes(fundamental, [fundamental, overtone, gain, overtoneGain]);
   }
 
-  let pourClip = null;
-  let pourTimer = 0;
-  let fwBus = null;
-  let fwChord = 0;
+  let pourBuffer = null;
+  let pourLoading = null;
+  let pourSource = null;
+  let pourGain = null;
+  let pourUntil = 0;
+  let pourToken = 0;
   let pageBuffer = null;
   let pageLoading = null;
+  let fwBus = null;
+  let fwChord = 0;
+  let noiseBuffer = null;
+
+  function loadDecoded(url) {
+    const audio = ctx;
+    if (!audio) return Promise.resolve(null);
+    return fetch(url)
+      .then((response) => response.arrayBuffer())
+      .then((bytes) => audio.decodeAudioData(bytes.slice(0)))
+      .catch(() => null);
+  }
 
   function loadPage() {
     if (pageBuffer) return Promise.resolve(pageBuffer);
     if (pageLoading) return pageLoading;
-    const audio = ctx;
-    if (!audio) return Promise.resolve(null);
-    pageLoading = fetch("sounds/page.mp3")
-      .then((response) => response.arrayBuffer())
-      .then((bytes) => audio.decodeAudioData(bytes))
-      .then((decoded) => {
-        pageBuffer = decoded;
-        return decoded;
-      })
-      .catch(() => null);
+    pageLoading = loadDecoded("sounds/page.mp3").then((decoded) => {
+      pageBuffer = decoded;
+      return decoded;
+    });
     return pageLoading;
+  }
+
+  function loadPour() {
+    if (pourBuffer) return Promise.resolve(pourBuffer);
+    if (pourLoading) return pourLoading;
+    pourLoading = loadDecoded("sounds/pour.mp3").then((decoded) => {
+      pourBuffer = decoded;
+      return decoded;
+    });
+    return pourLoading;
+  }
+
+  function releasePour() {
+    if (!pourSource) return;
+    const source = pourSource;
+    const gain = pourGain;
+    pourSource = null;
+    pourGain = null;
+    pourUntil = 0;
+    try { source.stop(); } catch (error) { /* already stopped */ }
+    try { source.disconnect(); } catch (error) { /* already gone */ }
+    try { gain.disconnect(); } catch (error) { /* already gone */ }
   }
 
   function pour(units, durationMs) {
     if (muted) return;
-    ensure();
-    if (pourClip) {
-      pourClip.pause();
-      window.clearInterval(pourTimer);
-    }
-    const clip = new Audio("sounds/pour.mp3");
-    clip.loop = true;
-    clip.volume = 0;
-    pourClip = clip;
-    const loud = Math.min(0.48, 0.36 + units * 0.03);
-    const dur = Math.max(0.4, (durationMs || 600) / 1000);
-    const started = performance.now();
-    clip.play().catch(() => {});
-    pourTimer = window.setInterval(() => {
-      const t = (performance.now() - started) / 1000;
-      if (t >= dur) {
-        clip.pause();
-        window.clearInterval(pourTimer);
-        if (pourClip === clip) pourClip = null;
-        return;
+    const audio = ensure();
+    if (!audio) return;
+    const play = () => {
+      if (!pourBuffer || muted || !ctx) return;
+      const now = ctx.currentTime;
+      const loud = Math.min(0.42, 0.28 + units * 0.03);
+      const dur = Math.max(0.4, (durationMs || 600) / 1000);
+      if (!pourSource) {
+        pourGain = ctx.createGain();
+        pourGain.gain.setValueAtTime(0.0001, now);
+        pourGain.connect(master);
+        pourSource = ctx.createBufferSource();
+        pourSource.buffer = pourBuffer;
+        pourSource.loop = true;
+        pourSource.connect(pourGain);
+        pourSource.start(now);
       }
-      let level = loud;
-      if (t < 0.05) level = loud * (t / 0.05);
-      else if (t > dur - 0.1) level = loud * Math.max(0, (dur - t) / 0.1);
-      clip.volume = level;
-    }, 30);
+      pourUntil = Math.max(pourUntil, now + dur);
+      const token = ++pourToken;
+      const gain = pourGain;
+      const end = pourUntil;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
+      gain.gain.exponentialRampToValueAtTime(loud, now + 0.05);
+      gain.gain.setValueAtTime(loud, Math.max(now + 0.06, end - 0.1));
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      window.setTimeout(() => {
+        if (token !== pourToken || !ctx) return;
+        if (ctx.currentTime + 0.03 < pourUntil) return;
+        releasePour();
+      }, Math.max(0, (end - now) * 1000) + 40);
+    };
+    if (pourBuffer) play();
+    else loadPour().then(play);
   }
 
   function chime(notes, step, peak, dur) {
@@ -119,6 +170,15 @@ window.ZHAudio = (function () {
     notes.forEach((freq, index) => {
       bell(audio.currentTime + index * step, freq, peak, dur);
     });
+  }
+
+  function crackle(audio) {
+    if (noiseBuffer && noiseBuffer.sampleRate === audio.sampleRate) return noiseBuffer;
+    const length = Math.floor(audio.sampleRate * 0.16);
+    noiseBuffer = audio.createBuffer(1, length, audio.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+    return noiseBuffer;
   }
 
   return {
@@ -163,13 +223,10 @@ window.ZHAudio = (function () {
       boom.connect(boomGain).connect(fwBus);
       boom.start(time);
       boom.stop(time + 0.38);
+      dropNodes(boom, [boom, boomGain]);
 
-      const length = Math.floor(audio.sampleRate * 0.16);
-      const buffer = audio.createBuffer(1, length, audio.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
       const crack = audio.createBufferSource();
-      crack.buffer = buffer;
+      crack.buffer = crackle(audio);
       const crackFilter = audio.createBiquadFilter();
       crackFilter.type = "highpass";
       crackFilter.frequency.value = 1400;
@@ -179,6 +236,7 @@ window.ZHAudio = (function () {
       crack.connect(crackFilter).connect(crackGain).connect(fwBus);
       crack.start(time + 0.08);
       crack.stop(time + 0.26);
+      dropNodes(crack, [crack, crackFilter, crackGain]);
 
       chord.forEach((freq, index) => {
         const start = time + 0.1 + index * 0.05;
@@ -201,21 +259,23 @@ window.ZHAudio = (function () {
         shine.start(start);
         osc.stop(start + 0.74);
         shine.stop(start + 0.74);
+        dropNodes(osc, [osc, shine, gain, shineGain]);
       });
 
-      for (let i = 0; i < 9; i += 1) {
+      for (let i = 0; i < 4; i += 1) {
         const start = time + 0.18 + Math.random() * 0.42;
-        const freq = chord[i % chord.length] * (i > 4 ? 2 : 1) * (0.99 + Math.random() * 0.03);
+        const freq = chord[i % chord.length] * (i > 2 ? 2 : 1);
         const osc = audio.createOscillator();
         const gain = audio.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(freq, start);
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(0.055, start + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28 + Math.random() * 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.34);
         osc.connect(gain).connect(fwBus);
         osc.start(start);
-        osc.stop(start + 0.52);
+        osc.stop(start + 0.38);
+        dropNodes(osc, [osc, gain]);
       }
     },
     stopFireworks() {
@@ -226,6 +286,9 @@ window.ZHAudio = (function () {
       bus.gain.cancelScheduledValues(now);
       bus.gain.setValueAtTime(Math.max(bus.gain.value, 0.0001), now);
       bus.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      window.setTimeout(() => {
+        try { bus.disconnect(); } catch (error) { /* already gone */ }
+      }, 90);
     },
     tap() {
       if (muted) return;
@@ -249,6 +312,7 @@ window.ZHAudio = (function () {
         gain.gain.value = 0.34;
         source.connect(filter).connect(gain).connect(master);
         source.start();
+        dropNodes(source, [source, filter, gain]);
       };
       if (pageBuffer) play(pageBuffer);
       else loadPage().then(play);
@@ -262,16 +326,14 @@ window.ZHAudio = (function () {
     },
     setMuted(value) {
       muted = Boolean(value);
-      if (muted && pourClip) {
-        pourClip.pause();
-        window.clearInterval(pourTimer);
-        pourClip = null;
-      }
+      if (muted) releasePour();
       if (muted && fwBus && ctx) {
         const now = ctx.currentTime;
-        fwBus.gain.cancelScheduledValues(now);
-        fwBus.gain.setValueAtTime(0.0001, now);
+        const bus = fwBus;
         fwBus = null;
+        bus.gain.cancelScheduledValues(now);
+        bus.gain.setValueAtTime(0.0001, now);
+        try { bus.disconnect(); } catch (error) { /* already gone */ }
       }
     },
   };
