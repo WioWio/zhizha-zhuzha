@@ -51,6 +51,8 @@
   };
 
   let toastTimer = 0;
+  let poursFlying = 0;
+  let pourSerial = 0;
 
   function topRun(tube) {
     if (!tube.length) return { color: null, count: 0 };
@@ -140,8 +142,8 @@
 
   function updateHud() {
     movesEl.textContent = `${state.moves} ${moveWord(state.moves)}`;
-    undoBtn.disabled = state.busy || state.picking || state.undo.length === 0;
-    restartBtn.disabled = state.busy || state.picking;
+    undoBtn.disabled = state.busy || state.picking || poursFlying > 0 || state.undo.length === 0;
+    restartBtn.disabled = state.busy || state.picking || poursFlying > 0;
     levelLabel.textContent = openedCount() >= 9 ? "9 / 9" : `${state.level + 1} / 9`;
     playArea.hidden = openedCount() >= 9 && finale.classList.contains("hidden") === false;
   }
@@ -350,26 +352,20 @@
     }
   }
 
-  function finishPour(fromEl, beforeDone) {
-    fromEl.classList.remove("tilt-right", "tilt-left", "pouring");
-    const newly = [];
-    state.tubes.forEach((tube, index) => {
-      if (isDone(tube) && !beforeDone[index]) newly.push(index);
-    });
+  function finishPour(fromEl, pourId, newly, solvedNow) {
+    poursFlying = Math.max(0, poursFlying - 1);
+    if (fromEl.dataset.pour === pourId) fromEl.classList.remove("tilt-right", "tilt-left", "pouring");
     newly.forEach((index) => {
       const button = board.children[index];
+      if (!button) return;
       button.classList.add("just-done");
       burst(button);
     });
     if (newly.length) window.ZHAudio.complete();
-    const won = isSolved(state.tubes);
     window.setTimeout(() => {
-      newly.forEach((index) => board.children[index].classList.remove("just-done"));
-      if (won) winLevel();
-      else {
-        state.busy = false;
-        updateHud();
-      }
+      newly.forEach((index) => board.children[index]?.classList.remove("just-done"));
+      if (solvedNow) winLevel();
+      else updateHud();
     }, newly.length ? 460 : 180);
   }
 
@@ -383,12 +379,20 @@
     state.tubes[to].push(...chunk);
     state.moves += 1;
     state.selected = null;
-    state.busy = true;
+    const solvedNow = isSolved(state.tubes);
+    if (solvedNow) state.busy = true;
+    const newly = [];
+    state.tubes.forEach((tube, index) => {
+      if (isDone(tube) && !beforeDone[index]) newly.push(index);
+    });
+    poursFlying += 1;
     updateHud();
 
     const fromEl = board.children[from];
     const toEl = board.children[to];
     const goRight = toEl.getBoundingClientRect().left >= fromEl.getBoundingClientRect().left;
+    const pourId = String(++pourSerial);
+    fromEl.dataset.pour = pourId;
     fromEl.classList.add("pouring", goRight ? "tilt-right" : "tilt-left");
     const duration = reduceMotion ? 40 : 340 + amount * 120;
     board.style.setProperty("--pour", `${duration}ms`);
@@ -399,7 +403,7 @@
       paintAll();
     }, reduceMotion ? 0 : 70);
 
-    window.setTimeout(() => finishPour(fromEl, beforeDone), duration + (reduceMotion ? 0 : 70));
+    window.setTimeout(() => finishPour(fromEl, pourId, newly, solvedNow), duration + (reduceMotion ? 0 : 70));
   }
 
   function shake(index) {
@@ -411,7 +415,7 @@
   }
 
   function onBottle(index) {
-    if (state.busy || openedCount() >= 9) return;
+    if (state.busy || openedCount() >= 9 || isSolved(state.tubes)) return;
     if (state.picking) {
       window.ZHAudio.nope();
       toast("Сначала выбери кусочек");
